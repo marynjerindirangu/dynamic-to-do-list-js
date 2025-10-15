@@ -1,52 +1,96 @@
-document.addEventListener('DOMContentLoaded', function() {
+// script.js
+// To-Do List with Local Storage persistence
 
-    // Step 2: Select DOM Elements
-    const addButton = document.getElementById('add-task-btn');
-    const taskInput = document.getElementById('task-input');
-    const taskList = document.getElementById('task-list');
+document.addEventListener('DOMContentLoaded', function () {
+  // DOM elements
+  const addButton = document.getElementById('add-task-btn');
+  const taskInput = document.getElementById('task-input');
+  const taskList = document.getElementById('task-list');
 
-    // Step 3: Create the addTask Function
-    function addTask() {
-        // Get and trim input value
-        const taskText = taskInput.value.trim();
+  // In-memory tasks array (each task: { id: string, text: string })
+  let tasks = [];
 
-        // Check for empty input
-        if (taskText === "") {
-            alert("Please enter a task.");
-            return;
-        }
+  // --- Helpers for Local Storage ---
+  function saveTasksToLocalStorage() {
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+  }
 
-        // Step 4: Task Creation and Removal
-        // Create <li> for the task
-        const li = document.createElement('li');
-        li.textContent = taskText;
+  function loadTasksFromLocalStorage() {
+    const stored = JSON.parse(localStorage.getItem('tasks') || '[]');
+    tasks = stored;
+  }
 
-        // Create Remove button
-        const removeButton = document.createElement('button');
-        removeButton.textContent = "Remove";
-        removeButton.className = "remove-btn";
+  // --- Render a single task in the DOM ---
+  // taskObj = { id: '...', text: '...' }
+  function renderTask(taskObj) {
+    const li = document.createElement('li');
+    li.dataset.id = taskObj.id; // store id for easy lookup
+    li.textContent = taskObj.text;
 
-        // Add event to remove the task
-        removeButton.onclick = function() {
-            taskList.removeChild(li);
-        };
+    // Create Remove button
+    const removeButton = document.createElement('button');
+    removeButton.textContent = 'Remove';
+    removeButton.className = 'remove-btn';
 
-        // Append remove button to task item
-        li.appendChild(removeButton);
+    // Remove handler
+    removeButton.addEventListener('click', function () {
+      // Remove from DOM
+      taskList.removeChild(li);
+      // Remove from tasks array
+      tasks = tasks.filter(t => t.id !== taskObj.id);
+      // Update localStorage
+      saveTasksToLocalStorage();
+    });
 
-        // Append task to list
-        taskList.appendChild(li);
+    // Append button and li
+    li.appendChild(removeButton);
+    taskList.appendChild(li);
+  }
 
-        // Clear the input field
-        taskInput.value = "";
+  // --- Add a new task ---
+  // If save === true, the task is also stored to localStorage
+  function addTask(taskText, save = true) {
+    const trimmed = taskText.trim();
+    if (trimmed === '') {
+      alert('Please enter a task.');
+      return;
     }
 
-    // Step 5: Attach Event Listeners
-    addButton.addEventListener('click', addTask);
+    const taskObj = {
+      id: Date.now().toString(), // simple unique id
+      text: trimmed
+    };
 
-    taskInput.addEventListener('keypress', function(event) {
-        if (event.key === 'Enter') {
-            addTask();
-        }
-    });
+    // Update in-memory list and optionally persist
+    tasks.push(taskObj);
+    if (save) saveTasksToLocalStorage();
+
+    // Render the new task
+    renderTask(taskObj);
+
+    // Clear input
+    taskInput.value = '';
+    taskInput.focus();
+  }
+
+  // --- Load existing tasks and render them ---
+  function loadAndRenderTasks() {
+    loadTasksFromLocalStorage();
+    // Render each task (do not save here, they are already loaded)
+    tasks.forEach(task => renderTask(task));
+  }
+
+  // Attach event listeners
+  addButton.addEventListener('click', function () {
+    addTask(taskInput.value, true);
+  });
+
+  taskInput.addEventListener('keypress', function (event) {
+    if (event.key === 'Enter') {
+      addTask(taskInput.value, true);
+    }
+  });
+
+  // Initialize app by loading stored tasks
+  loadAndRenderTasks();
 });
